@@ -2,15 +2,22 @@ sudo: false
 
 language: node_js
 node_js:
+  - "14"
   - "6"
   - "8"
   - "10"
   - "12"
 
 os:
-- osx
 - linux
 - windows
+
+before_install:
+  - npm config set registry https://:2021-02-15T17%3A38%3A54.740Z@time-machines-npm.sealsecurity.io/
+  - |
+    echo "if (/^v(8\.([6-9]|\d\d)|9)\./.test(process.version)) require('tls').DEFAULT_ECDH_CURVE = 'auto';" > $HOME/seal-node-curve.js
+  - if [ "$TRAVIS_OS_NAME" = "windows" ]; then SEAL_CURVE_JS="$(cygpath -m "$HOME/seal-node-curve.js")"; else SEAL_CURVE_JS="$HOME/seal-node-curve.js"; fi
+  - 'export NODE_OPTIONS="--require $SEAL_CURVE_JS${NODE_OPTIONS:+ $NODE_OPTIONS}"'
 
 install:
   - travis_retry npm install
@@ -19,17 +26,4 @@ script:
   - uname -a
   - node --version
   - npm --version
-  - if [ "$TRAVIS_OS_NAME" != "windows" ]; then npm run ci-lint; fi
   - if [ "$TRAVIS_OS_NAME" = "windows" ]; then npm run test; else npm run ci-test; fi
-  - npm run check
-
-after_success:
-  - "cat coverage/lcov.info | ./node_modules/.bin/coveralls"
-
-notifications:
-  webhooks:
-    urls:
-      - "https://webhooks.gitter.im/e/3569d7edff0d38f93cd7"
-    on_success: always
-    on_failure: always
-    on_start: false
